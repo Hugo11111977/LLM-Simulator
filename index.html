@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interaktives Neuronales Netz & LLM-Simulator</title>
+<style>
+  :root {
+    --bg-main: #0f172a;
+    --bg-panel: #1e293b;
+    --bg-card: #263349;
+    --bg-card-hover: #334155;
+    --border-color: #334155;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --accent-blue: #38bdf8;
+    --accent-green: #22c55e;
+    --accent-red: #f43f5e;
+    --accent-amber: #f59e0b;
+    --accent-purple: #a855f7;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.45;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(180deg, #162033 0%, #0f172a 100%);
+    border-bottom: 1px solid var(--border-color);
+    padding: 14px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .title-block h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .title-block p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Domain Switcher (Tiere vs. LLM) */
+  .mode-switch {
+    display: flex;
+    background: var(--bg-panel);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    gap: 4px;
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 8px 16px;
+    border-radius: 7px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mode-btn.active {
+    background: var(--accent-blue);
+    color: #09111e;
+    box-shadow: 0 2px 8px rgba(56, 189, 248, 0.35);
+  }
+
+  .mode-btn:not(.active):hover {
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  /* Control Toolbar */
+  .toolbar {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border-color);
+    padding: 10px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .toolbar-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .btn {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    padding: 7px 13px;
+    border-radius: 7px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn:hover {
+    background: var(--bg-card-hover);
+    border-color: #475569;
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-train {
+    background: rgba(245, 158, 11, 0.15);
+    border-color: rgba(245, 158, 11, 0.5);
+    color: #fbbf24;
+  }
+
+  .btn-train:hover {
+    background: rgba(245, 158, 11, 0.25);
+  }
+
+  .btn-auto {
+    background: rgba(34, 197, 94, 0.15);
+    border-color: rgba(34, 197, 94, 0.5);
+    color: #4ade80;
+  }
+
+  .btn-auto:hover {
+    background: rgba(34, 197, 94, 0.25);
+  }
+
+  .btn-danger {
+    background: rgba(244, 63, 94, 0.12);
+    border-color: rgba(244, 63, 94, 0.4);
+    color: #fb7185;
+  }
+
+  .btn-danger:hover {
+    background: rgba(244, 63, 94, 0.22);
+  }
+
+  .status-pill {
+    font-size: 0.8rem;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--accent-blue);
+    font-weight: 600;
+  }
+
+  /* Main 3-Column Workspace */
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 310px 1fr 300px;
+    gap: 16px;
+    padding: 16px 24px;
+    max-width: 1680px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 1180px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 10px;
+  }
+
+  .panel-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent-blue);
+  }
+
+  .panel-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  /* Left Panel: Input Cards & Sliders */
+  .sub-tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--bg-main);
+    padding: 4px;
+    border-radius: 8px;
+  }
+
+  .sub-tab {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .sub-tab.active {
+    background: var(--bg-card);
+    color: var(--text-main);
+  }
+
+  .animal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .sample-card {
+    background: var(--bg-card);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 10px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+
+  .sample-card:hover {
+    background: var(--bg-card-hover);
+  }
+
+  .sample-card.selected {
+    border-color: var(--accent-blue);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .sample-card svg {
+    width: 58px;
+    height: 46px;
+    display: block;
+    margin: 0 auto 4px auto;
+  }
+
+  .sample-card .name {
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  .sample-card .tag {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  /* LLM Prompt Cards */
+  .prompt-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .prompt-card {
+    background: var(--bg-card);
+    border: 2px solid transparent;
+    border-radius: 9px;
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+
+  .prompt-card:hover {
+    background: var(--bg-card-hover);
+  }
+
+  .prompt-card.selected {
+    border-color: var(--accent-blue);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .prompt-text {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .prompt-blank {
+    display: inline-block;
+    padding: 0 6px;
+    border-bottom: 2px dashed var(--accent-amber);
+    color: var(--accent-amber);
+    font-family: monospace;
+  }
+
+  /* Preview & Noise Box */
+  .preview-box {
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .preview-stage {
+    width: 100%;
+    height: 105px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    background: radial-gradient(circle at center, #1e293b 0%, #0b1120 100%);
+  }
+
+  .preview-stage svg {
+    width: 120px;
+    height: 92px;
+    transition: filter 0.15s ease, opacity 0.15s ease;
+  }
+
+  .noise-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background-image: radial-gradient(#94a3b8 1px, transparent 0);
+    background-size: 6px 6px;
+  }
+
+  .slider-row {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent-blue);
+    cursor: pointer;
+  }
+
+  .feature-sliders {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  /* Center Panel: Neural Network Canvas */
+  .network-panel {
+    position: relative;
+    min-height: 540px;
+    padding: 14px;
+  }
+
+  .network-container {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: 440px;
+    background: radial-gradient(circle at 50% 50%, #162238 0%, #0b1120 100%);
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+  }
+
+  #netCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.77rem;
+    color: var(--text-muted);
+    padding-top: 4px;
+  }
+
+  .legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Inspector Box */
+  .inspector-box {
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.83rem;
+    min-height: 68px;
+  }
+
+  .inspector-title {
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 3px;
+  }
+
+  .inspector-desc {
+    color: var(--text-muted);
+  }
+
+  /* Right Panel: Output Probabilities */
+  .output-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .output-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 10px 12px;
+    transition: all 0.2s ease;
+  }
+
+  .output-item.winner {
+    border-color: var(--accent-green);
+    background: rgba(34, 197, 94, 0.12);
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.15);
+  }
+
+  .output-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .output-label {
+    font-weight: 700;
+    font-size: 0.92rem;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .output-pct {
+    font-family: monospace;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 9px;
+    background: var(--bg-main);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: var(--accent-blue);
+    border-radius: 999px;
+    transition: width 0.25s ease, background-color 0.25s ease;
+  }
+
+  .output-item.winner .bar-fill {
+    background: var(--accent-green);
+  }
+
+  .teach-target-btn {
+    margin-top: 7px;
+    width: 100%;
+    font-size: 0.74rem;
+    padding: 4px 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-muted);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .teach-target-btn:hover {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: var(--accent-amber);
+    color: #fbbf24;
+  }
+
+  /* Didactic Footer Note */
+  .didactic-footer {
+    max-width: 1680px;
+    width: 100%;
+    margin: 0 auto 20px auto;
+    padding: 0 24px;
+  }
+
+  .didactic-card {
+    background: rgba(30, 41, 59, 0.65);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 0.83rem;
+    color: var(--text-muted);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .didactic-card strong {
+    color: var(--text-main);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+        <circle cx="5" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/>
+        <circle cx="12" cy="4" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="20" r="2.5"/>
+        <circle cx="19" cy="9" r="2.5"/><circle cx="19" cy="15" r="2.5"/>
+        <line x1="7.5" y1="6" x2="9.5" y2="4"/><line x1="7.5" y1="6" x2="9.5" y2="12"/>
+        <line x1="7.5" y1="18" x2="9.5" y2="12"/><line x1="7.5" y1="18" x2="9.5" y2="20"/>
+        <line x1="14.5" y1="4" x2="16.5" y2="9"/><line x1="14.5" y1="12" x2="16.5" y2="9"/>
+        <line x1="14.5" y1="12" x2="16.5" y2="15"/><line x1="14.5" y1="20" x2="16.5" y2="15"/>
+      </svg>
+      Wie „denkt“ ein Neuronales Netz?
+    </h1>
+    <p>Interaktive Simulation von Signalfluss, Gewichten, Backpropagation und Sprachmodellen (LLMs)</p>
+  </div>
+
+  <div class="mode-switch" role="group" aria-label="Anwendungsmodus">
+    <button class="mode-btn active" id="btnDomainAnimals" onclick="switchDomain('animals')">
+      🐾 Tier-Erkennung
+    </button>
+    <button class="mode-btn" id="btnDomainLLM" onclick="switchDomain('llm')">
+      💬 Sprachmodell (LLM)
+    </button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-group">
+    <span class="toolbar-label">Trainings-Labor:</span>
+    <button class="btn btn-train" onclick="trainSingleStep()" title="Führt einen Lernschritt durch und zeigt den Korrektur-Impuls von rechts nach links">
+      ⚡ 1× Backpropagation (Lernen)
+    </button>
+    <button class="btn btn-auto" id="btnAutoTrain" onclick="toggleAutoTrain()">
+      ▶ Auto-Training (Netz trainieren)
+    </button>
+    <button class="btn btn-danger" onclick="resetWeights()" title="Setzt alle Verbindungsgewichte auf Zufallswerte zurück">
+      ↺ Wissen löschen (Zufall)
+    </button>
+  </div>
+
+  <div class="toolbar-group">
+    <span class="status-pill" id="networkStatus">Status: Trainiert (Epoche 400)</span>
+  </div>
+</div>
+
+<main class="workspace">
+  <!-- LINKE SPALTE: EINGABE -->
+  <section class="panel">
+    <div class="panel-header">
+      <span class="panel-title" id="leftPanelTitle">1. Eingabe (Bild)</span>
+      <span class="panel-sub" id="leftPanelSub">Input Layer</span>
+    </div>
+
+    <div class="sub-tabs" id="inputModeTabs">
+      <button class="sub-tab active" id="tabPresets" onclick="setInputSubMode('presets')">Tier auswählen</button>
+      <button class="sub-tab" id="tabSliders" onclick="setInputSubMode('sliders')">Regler-Labor</button>
+    </div>
+
+    <!-- Tier-Auswahl -->
+    <div id="presetsContainer">
+      <div class="animal-grid" id="animalGrid"></div>
+    </div>
+
+    <!-- LLM-Satzanfänge -->
+    <div id="llmPromptsContainer" style="display:none;">
+      <div class="prompt-list" id="promptList"></div>
+    </div>
+
+    <!-- Manueller Regler-Modus -->
+    <div id="slidersContainer" style="display:none;">
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
+        Schiebe die Merkmale selbst hoch oder runter und beobachte, welches Tier das Netz darin erkennt:
+      </p>
+      <div class="feature-sliders" id="featureSliders"></div>
+    </div>
+
+    <!-- Vorschau & Rausch-Regler -->
+    <div class="preview-box" id="previewBox">
+      <div class="preview-stage" id="previewStage">
+        <div id="previewSvgHolder"></div>
+        <div class="noise-overlay" id="noiseOverlay"></div>
+      </div>
+      <div class="slider-row" id="noiseControlRow">
+        <div class="slider-header">
+          <span>Bildstörung / Nebel testen:</span>
+          <span id="noiseValueLabel">0 %</span>
+        </div>
+        <input type="range" id="noiseSlider" min="0" max="80" value="0" oninput="onNoiseChange(this.value)">
+      </div>
+    </div>
+  </section>
+
+  <!-- MITTLERE SPALTE: NEURONALES NETZ -->
+  <section class="panel network-panel">
+    <div class="panel-header">
+      <span class="panel-title">2. Das Neuronale Netz (Signale &amp; Gewichte)</span>
+      <span class="panel-sub">Klicke auf einen Knoten zur Analyse</span>
+    </div>
+
+    <div class="network-container" id="networkContainer">
+      <canvas id="netCanvas"></canvas>
+    </div>
+
+    <div class="legend-bar">
+      <div class="legend-items">
+        <span class="legend-item"><span class="dot" style="background:#38bdf8;"></span> Verstärkendes Gewicht (+)</span>
+        <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span> Hemmendes Gewicht (−)</span>
+        <span class="legend-item"><span class="dot" style="background:#f59e0b;"></span> Lern-Korrektur (Backprop)</span>
+      </div>
+      <span>Linienstärke = Gewicht | Leuchtkraft = Aktivierung</span>
+    </div>
+
+    <div class="inspector-box" id="inspectorBox">
+      <div class="inspector-title">💡 Interaktiver Knoten-Inspektor</div>
+      <div class="inspector-desc">
+        Fahre mit der Maus über ein beliebiges Neuron oder klicke es an, um zu sehen, auf welche Merkmale es reagiert und wie stark seine Verbindungen gewichtet sind.
+      </div>
+    </div>
+  </section>
+
+  <!-- RECHTE SPALTE: AUSGABE -->
+  <section class="panel">
+    <div class="panel-header">
+      <span class="panel-title" id="rightPanelTitle">3. Antwort-Neuronen</span>
+      <span class="panel-sub">Softmax-Wahrscheinlichkeit</span>
+    </div>
+
+    <div class="output-list" id="outputList"></div>
+
+    <div style="margin-top:auto; font-size:0.78rem; color:var(--text-muted); background:var(--bg-main); padding:10px; border-radius:8px; border:1px solid var(--border-color);">
+      <strong>Tipp zum Ausprobieren:</strong><br>
+      Klicke oben auf <em>„Wissen löschen“</em> und danach auf <em>„Auto-Training“</em>. So siehst du live, wie sich aus Chaos geordnete Leitungsstärken entwickeln.
+    </div>
+  </section>
+</main>
+
+<div class="didactic-footer">
+  <div class="didactic-card">
+    <div>
+      <strong>1. Inferenz (Erkennen):</strong> Wenn das Netz trainiert ist, bleiben die <em>Gewichte (Linienstärken)</em> fest gespeichert. Beim Wechsel der Bilder ändern sich nur die <em>Aktivierungen</em> – wie Strom, der durch eine feste Schaltung fließt.
+    </div>
+    <div>
+      <strong>2. Training (Backpropagation):</strong> Macht das Netz einen Fehler, läuft ein Korrektursignal von rechts nach links zurück. Leitungen, die zum richtigen Ergebnis beigetragen haben, werden verstärkt (dicker).
+    </div>
+    <div>
+      <strong>3. Vom Tierbild zum LLM:</strong> Ein Sprachmodell wie ChatGPT funktioniert nach demselben Prinzip – nur dass links keine Tiermerkmale hineingehen, sondern Text-Kontext, und rechts das nächste Wort berechnet wird.
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. DOMÄNEN-DATEN: TIER-ERKENNUNG & SPRACHMODELL (LLM)
+ * ============================================================================
+ */
+
+const ANIMAL_SVGS = {
+  horse: `<svg viewBox="0 0 120 90" fill="none">
+    <path d="M25 65 L25 82 M40 65 L40 82 M72 65 L72 82 M86 65 L86 82" stroke="#d97706" stroke-width="5" stroke-linecap="round"/>
+    <path d="M22 48 C22 36, 78 36, 86 46 L96 24 L108 28 L102 42 L88 56 C82 65, 28 65, 22 48 Z" fill="#b45309"/>
+    <path d="M96 24 L92 15 L99 20 Z" fill="#92400e"/>
+    <path d="M22 46 Q10 52 12 72" stroke="#451a03" stroke-width="4" stroke-linecap="round"/>
+    <path d="M88 26 Q80 34 82 44" stroke="#451a03" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="101" cy="27" r="1.8" fill="#fff"/>
+  </svg>`,
+
+  dog: `<svg viewBox="0 0 120 90" fill="none">
+    <path d="M34 64 L34 80 M46 64 L46 80 M70 64 L70 80 M82 64 L82 80" stroke="#92400e" stroke-width="4.5" stroke-linecap="round"/>
+    <rect x="30" y="44" width="56" height="22" rx="11" fill="#d97706"/>
+    <circle cx="86" cy="36" r="13" fill="#d97706"/>
+    <rect x="92" y="34" width="14" height="9" rx="4" fill="#b45309"/>
+    <ellipse cx="80" cy="38" rx="4.5" ry="9" fill="#78350f"/>
+    <path d="M30 48 Q20 38 24 32" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="91" cy="33" r="2" fill="#0f172a"/>
+    <circle cx="105" cy="37" r="2.2" fill="#0f172a"/>
+  </svg>`,
+
+  cat: `<svg viewBox="0 0 120 90" fill="none">
+    <path d="M38 66 L38 80 M48 66 L48 80 M68 66 L68 80 M78 66 L78 80" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+    <rect x="34" y="48" width="48" height="20" rx="10" fill="#94a3b8"/>
+    <circle cx="82" cy="40" r="12" fill="#94a3b8"/>
+    <polygon points="73,31 76,19 82,29" fill="#94a3b8"/>
+    <polygon points="83,29 89,19 91,31" fill="#94a3b8"/>
+    <path d="M34 54 Q16 44 22 28" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="85" cy="38" r="1.8" fill="#10b981"/>
+    <path d="M90 42 L99 40 M90 44 L99 45" stroke="#e2e8f0" stroke-width="1.2"/>
+  </svg>`,
+
+  bee: `<svg viewBox="0 0 120 90" fill="none">
+    <ellipse cx="55" cy="32" rx="14" ry="9" transform="rotate(-20 55 32)" fill="#bae6fd" fill-opacity="0.75"/>
+    <ellipse cx="68" cy="33" rx="12" ry="8" transform="rotate(15 68 33)" fill="#e0f2fe" fill-opacity="0.75"/>
+    <ellipse cx="60" cy="50" rx="24" ry="15" fill="#facc15"/>
+    <path d="M48 37 L48 63 M58 35 L58 65 M68 37 L68 63" stroke="#1e293b" stroke-width="5"/>
+    <circle cx="84" cy="48" r="8" fill="#1e293b"/>
+    <path d="M88 41 Q94 32 98 34 M84 40 Q88 30 92 31" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+    <polygon points="36,50 27,50 36,46" fill="#1e293b"/>
+  </svg>`,
+
+  snake: `<svg viewBox="0 0 120 90" fill="none">
+    <path d="M20 65 C35 65, 35 42, 52 42 C68 42, 68 66, 84 66 C96 66, 98 50, 92 44" stroke="#22c55e" stroke-width="9" stroke-linecap="round" fill="none"/>
+    <ellipse cx="92" cy="41" rx="8" ry="5.5" fill="#16a34a"/>
+    <path d="M99 41 L108 38 M99 41 L108 44" stroke="#f43f5e" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="94" cy="39" r="1.5" fill="#fef08a"/>
+  </svg>`,
+
+  bat: `<svg viewBox="0 0 120 90" fill="none">
+    <path d="M60 46 Q35 22 14 38 Q26 46 32 54 Q42 48 48 56 Q54 50 60 56 Q66 50 72 56 Q78 48 88 54 Q94 46 106 38 Q85 22 60 46 Z" fill="#6366f1"/>
+    <ellipse cx="60" cy="50" rx="9" ry="12" fill="#4338ca"/>
+    <polygon points="54,40 55,31 59,39" fill="#4338ca"/>
+    <polygon points="61,39 65,31 66,40" fill="#4338ca"/>
+    <circle cx="57" cy="45" r="1.5" fill="#fef08a"/>
+    <circle cx="63" cy="45" r="1.5" fill="#fef08a"/>
+  </svg>`
+};
+
+const DOMAINS = {
+  animals: {
+    inputFeatures: [
+      { id: "legs", name: "4 Beine", desc: "Hat das Tier vier Laufbeine?" },
+      { id: "fur", name: "Fell / Haare", desc: "Besitzt es ein dichtes Fell?" },
+      { id: "wings", name: "Flügel", desc: "Kann das Tier aktiv fliegen?" },
+      { id: "size", name: "Großer Körper", desc: "Ist das Tier deutlich größer als ein Mensch?" },
+      { id: "snout", name: "Lange Schnauze", desc: "Ausgeprägte Schnauze / langer Kopf?" },
+      { id: "longBody", name: "Länglich (0 Beine)", desc: "Schlanker Körper ohne Gliedmaßen?" }
+    ],
+    outputs: [
+      { id: "horse", label: "Pferd", icon: "🐴" },
+      { id: "dog", label: "Hund", icon: "🐕" },
+      { id: "cat", label: "Katze", icon: "🐈" },
+      { id: "bee", label: "Biene", icon: "🐝" },
+      { id: "snake", label: "Schlange", icon: "🐍" }
+    ],
+    samples: [
+      {
+        id: "horse",
+        name: "Pferd",
+        tag: "Groß, 4 Beine",
+        targetIndex: 0,
+        features: [1.0, 0.7, 0.0, 1.0, 0.9, 0.0],
+        svg: ANIMAL_SVGS.horse
+      },
+      {
+        id: "dog",
+        name: "Hund",
+        tag: "Mittel, Schnauze",
+        targetIndex: 1,
+        features: [1.0, 0.9, 0.0, 0.35, 0.75, 0.0],
+        svg: ANIMAL_SVGS.dog
+      },
+      {
+        id: "cat",
+        name: "Katze",
+        tag: "Klein, Fell",
+        targetIndex: 2,
+        features: [1.0, 1.0, 0.0, 0.12, 0.2, 0.0],
+        svg: ANIMAL_SVGS.cat
+      },
+      {
+        id: "bee",
+        name: "Biene",
+        tag: "Winzig, Flügel",
+        targetIndex: 3,
+        features: [0.0, 0.2, 1.0, 0.0, 0.0, 0.0],
+        svg: ANIMAL_SVGS.bee
+      },
+      {
+        id: "snake",
+        name: "Schlange",
+        tag: "Keine Beine",
+        targetIndex: 4,
+        features: [0.0, 0.0, 0.0, 0.15, 0.1, 1.0],
+        svg: ANIMAL_SVGS.snake
+      },
+      {
+        id: "bat",
+        name: "Fledermaus (?)",
+        tag: "Test-Grenzfall",
+        targetIndex: 2, // Nicht im Trainingsset -> spannender Mischfall!
+        isEdgeCase: true,
+        features: [0.3, 0.85, 1.0, 0.05, 0.15, 0.0],
+        svg: ANIMAL_SVGS.bat
+      }
+    ]
+  },
+
+  llm: {
+    inputFeatures: [
+      { id: "ctx_bark", name: "Wort: „bellt / jagt“", desc: "Kontext deutet auf Hundeverhalten hin" },
+      { id: "ctx_purr", name: "Wort: „schnurrt / Sofa“", desc: "Kontext deutet auf Stubentiger hin" },
+      { id: "ctx_flower", name: "Wort: „Blume / summt“", desc: "Kontext deutet auf Insekt/Nektar hin" },
+      { id: "ctx_pasture", name: "Wort: „Weide / galoppiert“", desc: "Kontext deutet auf Reittier hin" },
+      { id: "ctx_grass", name: "Wort: „lautlos / Gras“", desc: "Kontext deutet auf Reptil hin" },
+      { id: "ctx_article", name: "Artikel: „die / eine“", desc: "Grammatikalische Hinweismarker im Satz" }
+    ],
+    outputs: [
+      { id: "w_pferd", label: "… Pferd", icon: "📝" },
+      { id: "w_hund", label: "… Hund", icon: "📝" },
+      { id: "w_katze", label: "… Katze", icon: "📝" },
+      { id: "w_biene", label: "… Biene", icon: "📝" },
+      { id: "w_schlange", label: "… Schlange", icon: "📝" }
+    ],
+    samples: [
+      {
+        id: "s1",
+        name: "Satz 1",
+        promptHtml: `„Der Hund bellt laut und jagt die <span class="prompt-blank">???</span>“`,
+        targetIndex: 2, // Katze
+        features: [0.95, 0.25, 0.0, 0.0, 0.0, 0.9]
+      },
+      {
+        id: "s2",
+        name: "Satz 2",
+        promptHtml: `„Auf der Weide galoppiert ein stolzes <span class="prompt-blank">???</span>“`,
+        targetIndex: 0, // Pferd
+        features: [0.0, 0.0, 0.0, 1.0, 0.0, 0.2]
+      },
+      {
+        id: "s3",
+        name: "Satz 3",
+        promptHtml: `„Im Sommer summt auf der Blume eine <span class="prompt-blank">???</span>“`,
+        targetIndex: 3, // Biene
+        features: [0.0, 0.0, 1.0, 0.0, 0.0, 0.85]
+      },
+      {
+        id: "s4",
+        name: "Satz 4",
+        promptHtml: `„Lautlos schlängelt sich durch das Gras eine <span class="prompt-blank">???</span>“`,
+        targetIndex: 4, // Schlange
+        features: [0.0, 0.0, 0.0, 0.0, 1.0, 0.85]
+      },
+      {
+        id: "s5",
+        name: "Satz 5",
+        promptHtml: `„An der Haustür wartet treu der <span class="prompt-blank">???</span>“`,
+        targetIndex: 1, // Hund
+        features: [0.85, 0.0, 0.0, 0.1, 0.0, 0.15]
+      }
+    ]
+  }
+};
+
+/**
+ * ============================================================================
+ * 2. ECHTES MEHRSCHICHTIGES NEURONALES NETZ (6 -> 6 -> 5 -> 5)
+ * ============================================================================
+ */
+
+class NeuralNetwork {
+  constructor(layerSizes) {
+    this.sizes = layerSizes; // [6, 6, 5, 5]
+    this.weights = [];
+    this.biases = [];
+    this.activations = [];
+    this.epoch = 0;
+    this.initRandom();
+  }
+
+  initRandom() {
+    this.weights = [];
+    this.biases = [];
+    for (let l = 0; l < this.sizes.length - 1; l++) {
+      const rows = this.sizes[l + 1];
+      const cols = this.sizes[l];
+      const wLayer = [];
+      const bLayer = [];
+      for (let r = 0; r < rows; r++) {
+        const row = [];
+        for (let c = 0; c < cols; c++) {
+          row.push((Math.random() * 2 - 1) * 0.9);
+        }
+        wLayer.push(row);
+        bLayer.push((Math.random() * 2 - 1) * 0.3);
+      }
+      this.weights.push(wLayer);
+      this.biases.push(bLayer);
+    }
+    this.epoch = 0;
+  }
+
+  sigmoid(x) {
+    return 1 / (1 + Math.exp(-Math.max(-15, Math.min(15, x))));
+  }
+
+  softmax(arr) {
+    const maxVal = Math.max(...arr);
+    const exps = arr.map(v => Math.exp(v - maxVal));
+    const sum = exps.reduce((a, b) => a + b, 0);
+    return exps.map(v => v / sum);
+  }
+
+  forward(inputs) {
+    this.activations = [inputs.slice()];
+    let current = inputs.slice();
+
+    for (let l = 0; l < this.weights.length; l++) {
+      const isLast = l === this.weights.length - 1;
+      const zArr = [];
+      for (let r = 0; r < this.weights[l].length; r++) {
+        let sum = this.biases[l][r];
+        for (let c = 0; c < current.length; c++) {
+          sum += this.weights[l][r][c] * current[c];
+        }
+        zArr.push(sum);
+      }
+      current = isLast ? this.softmax(zArr) : zArr.map(z => this.sigmoid(z));
+      this.activations.push(current);
+    }
+    return current;
+  }
+
+  trainStep(inputs, targetIndex, lr = 0.35) {
+    const outputs = this.forward(inputs);
+    const target = outputs.map((_, idx) => (idx === targetIndex ? 1 : 0));
+
+    // Gradient am Ausgang (Cross-Entropy + Softmax -> schlicht: output - target)
+    const deltas = new Array(this.weights.length);
+    const lastIdx = this.weights.length - 1;
+    deltas[lastIdx] = outputs.map((o, i) => o - target[i]);
+
+    // Backpropagation rückwärts durch die versteckten Schichten
+    for (let l = lastIdx - 1; l >= 0; l--) {
+      const currSize = this.sizes[l + 1];
+      const nextSize = this.sizes[l + 2];
+      const layerDelta = new Array(currSize).fill(0);
+
+      for (let i = 0; i < currSize; i++) {
+        let err = 0;
+        for (let k = 0; k < nextSize; k++) {
+          err += this.weights[l + 1][k][i] * deltas[l + 1][k];
+        }
+        const a = this.activations[l + 1][i];
+        layerDelta[i] = err * a * (1 - a); // Sigmoid-Ableitung
+      }
+      deltas[l] = layerDelta;
+    }
+
+    // Gewichte und Biases anpassen
+    for (let l = 0; l < this.weights.length; l++) {
+      const prevAct = this.activations[l];
+      for (let r = 0; r < this.weights[l].length; r++) {
+        for (let c = 0; c < prevAct.length; c++) {
+          this.weights[l][r][c] -= lr * deltas[l][r] * prevAct[c];
+          // Begrenzen für saubere Darstellung
+          this.weights[l][r][c] = Math.max(-5, Math.min(5, this.weights[l][r][c]));
+        }
+        this.biases[l][r] -= lr * deltas[l][r];
+      }
+    }
+    this.epoch++;
+  }
+}
+
+/**
+ * ============================================================================
+ * 3. ANWENDUNGSZUSTAND & INITIALISIERUNG
+ * ============================================================================
+ */
+
+const networks = {
+  animals: new NeuralNetwork([6, 6, 5, 5]),
+  llm: new NeuralNetwork([6, 6, 5, 5])
+};
+
+let currentDomain = "animals";
+let inputSubMode = "presets"; // 'presets' | 'sliders'
+let selectedSampleIndex = 0;
+let noiseLevel = 0;
+let manualFeatures = [1.0, 0.7, 0.0, 1.0, 0.9, 0.0];
+let currentInputVector = [1.0, 0.7, 0.0, 1.0, 0.9, 0.0];
+let autoTrainTimer = null;
+
+// Interaktions- & Animationszustand
+let nodePositions = []; // [{layer, index, x, y, r, label}]
+let hoveredNode = null;
+let selectedNode = null;
+let pulseDirection = "forward"; // 'forward' | 'backward'
+let pulseProgress = 0;
+let lastTimestamp = 0;
+
+function pretrainNetwork(domainKey, epochs = 400) {
+  const nn = networks[domainKey];
+  nn.initRandom();
+  const samples = DOMAINS[domainKey].samples.filter(s => !s.isEdgeCase);
+  for (let e = 0; e < epochs; e++) {
+    for (const s of samples) {
+      nn.trainStep(s.features, s.targetIndex, 0.32);
+    }
+  }
+  nn.epoch = epochs;
+}
+
+pretrainNetwork("animals", 400);
+pretrainNetwork("llm", 400);
+
+/**
+ * ============================================================================
+ * 4. UI-RENDERING & LOGIK
+ * ============================================================================
+ */
+
+function switchDomain(domain) {
+  stopAutoTrain();
+  currentDomain = domain;
+  selectedSampleIndex = 0;
+  selectedNode = null;
+  hoveredNode = null;
+
+  document.getElementById("btnDomainAnimals").classList.toggle("active", domain === "animals");
+  document.getElementById("btnDomainLLM").classList.toggle("active", domain === "llm");
+
+  const isAnimal = domain === "animals";
+  document.getElementById("leftPanelTitle").textContent = isAnimal ? "1. Eingabe (Tierbild)" : "1. Eingabe (Text-Kontext)";
+  document.getElementById("inputModeTabs").style.display = isAnimal ? "flex" : "none";
+  document.getElementById("presetsContainer").style.display = isAnimal && inputSubMode === "presets" ? "block" : "none";
+  document.getElementById("slidersContainer").style.display = isAnimal && inputSubMode === "sliders" ? "block" : "none";
+  document.getElementById("llmPromptsContainer").style.display = !isAnimal ? "block" : "none";
+  document.getElementById("previewBox").style.display = isAnimal ? "flex" : "none";
+
+  if (!isAnimal) {
+    inputSubMode = "presets";
+  }
+
+  renderLeftPanel();
+  renderOutputPanel();
+  recomputeNetwork("forward");
+  updateStatusPill();
+}
+
+function setInputSubMode(mode) {
+  inputSubMode = mode;
+  document.getElementById("tabPresets").classList.toggle("active", mode === "presets");
+  document.getElementById("tabSliders").classList.toggle("active", mode === "sliders");
+
+  document.getElementById("presetsContainer").style.display = mode === "presets" ? "block" : "none";
+  document.getElementById("slidersContainer").style.display = mode === "sliders" ? "block" : "none";
+  document.getElementById("noiseControlRow").style.display = mode === "presets" ? "flex" : "none";
+
+  if (mode === "sliders") {
+    manualFeatures = currentInputVector.slice();
+    renderFeatureSliders();
+    document.getElementById("previewSvgHolder").innerHTML = `<div style="text-align:center;color:#94a3b8;font-size:0.85rem;">🧪<br>Eigenes Merkmal-Profil aktiv</div>`;
+    document.getElementById("noiseOverlay").style.opacity = 0;
+  } else {
+    selectSample(selectedSampleIndex);
+  }
+  recomputeNetwork("forward");
+}
+
+function renderLeftPanel() {
+  if (currentDomain === "animals") {
+    const grid = document.getElementById("animalGrid");
+    grid.innerHTML = "";
+    DOMAINS.animals.samples.forEach((sample, idx) => {
+      const card = document.createElement("div");
+      card.className = "sample-card" + (idx === selectedSampleIndex ? " selected" : "");
+      card.onclick = () => selectSample(idx);
+      card.innerHTML = `
+        ${sample.svg}
+        <div class="name">${sample.name}</div>
+        <div class="tag">${sample.tag}</div>
+      `;
+      grid.appendChild(card);
+    });
+    updateAnimalPreview();
+  } else {
+    const list = document.getElementById("promptList");
+    list.innerHTML = "";
+    DOMAINS.llm.samples.forEach((sample, idx) => {
+      const card = document.createElement("div");
+      card.className = "prompt-card" + (idx === selectedSampleIndex ? " selected" : "");
+      card.onclick = () => selectSample(idx);
+      card.innerHTML = `<div class="prompt-text">${sample.promptHtml}</div>`;
+      list.appendChild(card);
+    });
+  }
+}
+
+function renderFeatureSliders() {
+  const container = document.getElementById("featureSliders");
+  container.innerHTML = "";
+  DOMAINS.animals.inputFeatures.forEach((feat, i) => {
+    const row = document.createElement("div");
+    row.className = "slider-row";
+    const pct = Math.round(manualFeatures[i] * 100);
+    row.innerHTML = `
+      <div class="slider-header">
+        <span>${feat.name}</span>
+        <span id="featVal_${i}">${pct} %</span>
+      </div>
+      <input type="range" min="0" max="100" value="${pct}" oninput="onManualSliderChange(${i}, this.value)">
+    `;
+    container.appendChild(row);
+  });
+}
+
+function onManualSliderChange(idx, val) {
+  manualFeatures[idx] = Number(val) / 100;
+  document.getElementById(`featVal_${idx}`).textContent = `${val} %`;
+  recomputeNetwork("forward");
+}
+
+function selectSample(idx) {
+  selectedSampleIndex = idx;
+  renderLeftPanel();
+  recomputeNetwork("forward");
+}
+
+function onNoiseChange(val) {
+  noiseLevel = Number(val);
+  document.getElementById("noiseValueLabel").textContent = `${noiseLevel} %`;
+  updateAnimalPreview();
+  recomputeNetwork("forward");
+}
+
+function updateAnimalPreview() {
+  if (currentDomain !== "animals" || inputSubMode !== "presets") return;
+  const sample = DOMAINS.animals.samples[selectedSampleIndex];
+  const holder = document.getElementById("previewSvgHolder");
+  holder.innerHTML = sample.svg;
+  const svgEl = holder.querySelector("svg");
+  if (svgEl) {
+    const blurPx = (noiseLevel / 100) * 5.5;
+    svgEl.style.filter = `blur(${blurPx.toFixed(1)}px) contrast(${100 - noiseLevel * 0.4}%)`;
+  }
+  document.getElementById("noiseOverlay").style.opacity = (noiseLevel / 100) * 0.85;
+}
+
+function renderOutputPanel() {
+  const list = document.getElementById("outputList");
+  list.innerHTML = "";
+  const outputs = DOMAINS[currentDomain].outputs;
+
+  outputs.forEach((out, idx) => {
+    const item = document.createElement("div");
+    item.className = "output-item";
+    item.id = `outItem_${idx}`;
+    item.innerHTML = `
+      <div class="output-top">
+        <span class="output-label">${out.icon} ${out.label}</span>
+        <span class="output-pct" id="outPct_${idx}">20.0 %</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="outBar_${idx}" style="width:20%"></div>
+      </div>
+      <button class="teach-target-btn" onclick="trainSpecificTarget(${idx})">
+        🎓 Dem Netz sagen: „Das ist ${out.label.replace('… ', '')}!“
+      </button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function recomputeNetwork(pulseDir = "forward") {
+  const domainData = DOMAINS[currentDomain];
+  let baseFeatures;
+
+  if (currentDomain === "animals" && inputSubMode === "sliders") {
+    baseFeatures = manualFeatures.slice();
+  } else {
+    baseFeatures = domainData.samples[selectedSampleIndex].features.slice();
+  }
+
+  // Rauschen anwenden (falls > 0)
+  if (noiseLevel > 0 && inputSubMode === "presets") {
+    const strength = (noiseLevel / 100) * 0.65;
+    currentInputVector = baseFeatures.map((v, i) => {
+      // Deterministisch-wirkende Störung gemischt mit leichter Variation
+      const jitter = (Math.sin(i * 7.3 + noiseLevel * 0.4) * 0.5 + 0.5) * strength;
+      const perturbed = v > 0.5 ? v - jitter : v + jitter * 0.85;
+      return Math.max(0, Math.min(1, perturbed));
+    });
+  } else {
+    currentInputVector = baseFeatures;
+  }
+
+  const nn = networks[currentDomain];
+  const probs = nn.forward(currentInputVector);
+
+  // Gewinner finden
+  let maxIdx = 0;
+  probs.forEach((p, i) => {
+    if (p > probs[maxIdx]) maxIdx = i;
+  });
+
+  probs.forEach((p, idx) => {
+    const pct = (p * 100).toFixed(1);
+    const item = document.getElementById(`outItem_${idx}`);
+    const pctEl = document.getElementById(`outPct_${idx}`);
+    const barEl = document.getElementById(`outBar_${idx}`);
+    if (item && pctEl && barEl) {
+      item.classList.toggle("winner", idx === maxIdx);
+      pctEl.textContent = `${pct} %`;
+      barEl.style.width = `${Math.max(2, p * 100)}%`;
+    }
+  });
+
+  triggerPulse(pulseDir);
+  updateInspector();
+}
+
+/**
+ * ============================================================================
+ * 5. TRAINING & BACKPROPAGATION STEUERUNG
+ * ============================================================================
+ */
+
+function trainSingleStep() {
+  const sample = DOMAINS[currentDomain].samples[selectedSampleIndex];
+  const nn = networks[currentDomain];
+  nn.trainStep(currentInputVector, sample.targetIndex, 0.45);
+  recomputeNetwork("backward");
+  updateStatusPill();
+}
+
+function trainSpecificTarget(targetIdx) {
+  const nn = networks[currentDomain];
+  nn.trainStep(currentInputVector, targetIdx, 0.55);
+  recomputeNetwork("backward");
+  updateStatusPill();
+}
+
+function toggleAutoTrain() {
+  if (autoTrainTimer) {
+    stopAutoTrain();
+    return;
+  }
+  const btn = document.getElementById("btnAutoTrain");
+  btn.textContent = "⏸ Training stoppen";
+
+  const nn = networks[currentDomain];
+  const samples = DOMAINS[currentDomain].samples.filter(s => !s.isEdgeCase);
+  let stepCounter = 0;
+
+  autoTrainTimer = setInterval(() => {
+    for (let k = 0; k < 4; k++) {
+      for (const s of samples) {
+        nn.trainStep(s.features, s.targetIndex, 0.35);
+      }
+    }
+    stepCounter++;
+    recomputeNetwork(stepCounter % 2 === 0 ? "backward" : "forward");
+    updateStatusPill();
+
+    if (stepCounter >= 45) {
+      stopAutoTrain();
+    }
+  }, 55);
+}
+
+function stopAutoTrain() {
+  if (autoTrainTimer) {
+    clearInterval(autoTrainTimer);
+    autoTrainTimer = null;
+  }
+  const btn = document.getElementById("btnAutoTrain");
+  if (btn) btn.textContent = "▶ Auto-Training (Netz trainieren)";
+}
+
+function resetWeights() {
+  stopAutoTrain();
+  networks[currentDomain].initRandom();
+  recomputeNetwork("backward");
+  updateStatusPill();
+}
+
+function updateStatusPill() {
+  const ep = networks[currentDomain].epoch;
+  const pill = document.getElementById("networkStatus");
+  if (ep === 0) {
+    pill.textContent = "Status: Untrainiert (Zufallsgewichte)";
+    pill.style.borderColor = "rgba(244, 63, 94, 0.5)";
+    pill.style.color = "#fb7185";
+  } else {
+    pill.textContent = `Status: Trainiert (Epoche ${ep})`;
+    pill.style.borderColor = "rgba(56, 189, 248, 0.4)";
+    pill.style.color = "#38bdf8";
+  }
+}
+
+/**
+ * ============================================================================
+ * 6. KNOTEN-INSPEKTOR (ERKLÄRUNG BEIM ANKLICKEN / HOVER)
+ * ============================================================================
+ */
+
+function updateInspector() {
+  const activeNode = hoveredNode || selectedNode;
+  const box = document.getElementById("inspectorBox");
+  if (!activeNode) {
+    box.innerHTML = `
+      <div class="inspector-title">💡 Interaktiver Knoten-Inspektor</div>
+      <div class="inspector-desc">
+        Fahre mit der Maus über ein beliebiges Neuron oder klicke es an, um zu sehen, auf welche Merkmale es reagiert und wie stark seine Verbindungen gewichtet sind.
+      </div>
+    `;
+    return;
+  }
+
+  const nn = networks[currentDomain];
+  const domainData = DOMAINS[currentDomain];
+  const { layer, index } = activeNode;
+  const actVal = nn.activations[layer] ? nn.activations[layer][index] : 0;
+  const actPct = (actVal * 100).toFixed(0);
+
+  let title = "";
+  let desc = "";
+
+  if (layer === 0) {
+    const feat = domainData.inputFeatures[index];
+    title = `Eingangs-Neuron ${index + 1}: „${feat.name}“ (Aktivierung: ${actPct} %)`;
+    desc = `${feat.desc}. Dieses Signal wird nun über 6 gewichtete Leitungen an die erste versteckte Schicht weitergegeben.`;
+  } else if (layer === 3) {
+    const out = domainData.outputs[index];
+    title = `Antwort-Neuron ${index + 1}: „${out.label}“ (Wahrscheinlichkeit: ${actPct} %)`;
+    desc = `Sammelt alle Hinweise aus der letzten versteckten Schicht. Je höher die Summe der positiven Signale, desto heller leuchtet dieses Ergebnis auf.`;
+  } else {
+    // Versteckte Schicht: stärkste Eingangsverbindung ermitteln
+    const wRow = nn.weights[layer - 1][index];
+    let bestIdx = 0;
+    wRow.forEach((w, i) => {
+      if (Math.abs(w) > Math.abs(wRow[bestIdx])) bestIdx = i;
+    });
+    const strongWeight = wRow[bestIdx];
+    const sourceName = layer === 1
+      ? `Merkmal „${domainData.inputFeatures[bestIdx].name}“`
+      : `Knoten ${bestIdx + 1} der 1. Schicht`;
+
+    title = `Verstecktes Neuron (Schicht ${layer}, Knoten ${index + 1}) – Aktivierung: ${actPct} %`;
+    desc = `Kombiniert mehrere Signale zu abstrakten Mustern. Stärkster Einfluss aktuell von: ${sourceName} (Gewicht: ${strongWeight >= 0 ? "+" : ""}${strongWeight.toFixed(2)}).`;
+  }
+
+  box.innerHTML = `
+    <div class="inspector-title">${title}</div>
+    <div class="inspector-desc">${desc}</div>
+  `;
+}
+
+/**
+ * ============================================================================
+ * 7. CANVAS-ZEICHNUNG & SIGNALFLUSS-ANIMATION (4K-READY)
+ * ============================================================================
+ */
+
+const canvas = document.getElementById("netCanvas");
+const ctx = canvas.getContext("2d");
+
+function triggerPulse(dir) {
+  pulseDirection = dir;
+  pulseProgress = 0.01;
+}
+
+function computeNodeLayout(width, height) {
+  const nn = networks[currentDomain];
+  const domainData = DOMAINS[currentDomain];
+  const layers = nn.sizes; // [6, 6, 5, 5]
+  const leftPad = 128;
+  const rightPad = 115;
+  const usableW = Math.max(200, width - leftPad - rightPad);
+
+  const positions = [];
+  const layerNames = ["Eingang", "Schicht 1", "Schicht 2", "Ausgang"];
+
+  for (let l = 0; l < layers.length; l++) {
+    const count = layers[l];
+    const x = leftPad + (usableW * l) / (layers.length - 1);
+    const topPad = 48;
+    const bottomPad = 28;
+    const usableH = height - topPad - bottomPad;
+
+    for (let i = 0; i < count; i++) {
+      const y = topPad + (usableH * (i + 0.5)) / count;
+      let label = "";
+      if (l === 0) label = domainData.inputFeatures[i].name;
+      if (l === layers.length - 1) label = domainData.outputs[i].label;
+
+      positions.push({
+        layer: l,
+        index: i,
+        x,
+        y,
+        r: l === 0 || l === layers.length - 1 ? 15 : 14,
+        label,
+        layerName: layerNames[l]
+      });
+    }
+  }
+  nodePositions = positions;
+}
+
+function drawNetwork(timestamp) {
+  const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+  lastTimestamp = timestamp;
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const targetW = Math.floor(rect.width * dpr);
+  const targetH = Math.floor(rect.height * dpr);
+
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const W = rect.width;
+  const H = rect.height;
+
+  ctx.clearRect(0, 0, W, H);
+  computeNodeLayout(W, H);
+
+  const nn = networks[currentDomain];
+  const focusNode = hoveredNode || selectedNode;
+
+  // Schicht-Überschriften oben zeichnen
+  const headerLayers = [0, 1, 2, 3];
+  const titles = ["Eingangs-Merkmale", "Versteckte Schicht 1", "Versteckte Schicht 2", "Antwort-Neuronen"];
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#64748b";
+  headerLayers.forEach(l => {
+    const sampleNode = nodePositions.find(n => n.layer === l);
+    if (sampleNode) {
+      ctx.fillText(titles[l].toUpperCase(), sampleNode.x, 22);
+    }
+  });
+
+  // Impulsfortschritt aktualisieren
+  if (pulseProgress > 0 && pulseProgress < 1) {
+    pulseProgress += dt * 1.45;
+    if (pulseProgress >= 1) pulseProgress = 0;
+  }
+
+  // 1. Verbindungen (Gewichte) zeichnen
+  for (let l = 0; l < nn.weights.length; l++) {
+    const fromNodes = nodePositions.filter(n => n.layer === l);
+    const toNodes = nodePositions.filter(n => n.layer === l + 1);
+
+    for (let r = 0; r < toNodes.length; r++) {
+      for (let c = 0; c < fromNodes.length; c++) {
+        const nFrom = fromNodes[c];
+        const nTo = toNodes[r];
+        const w = nn.weights[l][r][c];
+        const absW = Math.abs(w);
+        const srcAct = nn.activations[l] ? nn.activations[l][c] : 0.2;
+
+        // Prüfen, ob Verbindung zum fokussierten Knoten gehört
+        let isHighlighted = true;
+        if (focusNode) {
+          isHighlighted =
+            (focusNode.layer === l && focusNode.index === c) ||
+            (focusNode.layer === l + 1 && focusNode.index === r);
+        }
+
+        const baseAlpha = isHighlighted
+          ? Math.min(0.92, 0.14 + (absW / 3.5) * 0.45 + srcAct * 0.35)
+          : 0.05;
+
+        ctx.beginPath();
+        ctx.moveTo(nFrom.x, nFrom.y);
+        const cpOffset = (nTo.x - nFrom.x) * 0.42;
+        ctx.bezierCurveTo(nFrom.x + cpOffset, nFrom.y, nTo.x - cpOffset, nTo.y, nTo.x, nTo.y);
+
+        ctx.strokeStyle = w >= 0
+          ? `rgba(56, 189, 248, ${baseAlpha})`
+          : `rgba(244, 63, 94, ${baseAlpha})`;
+        ctx.lineWidth = Math.max(0.7, Math.min(5.2, absW * 1.15));
+        ctx.stroke();
+
+        // Animierter Lichtimpuls entlang aktiver Leitungen
+        if (pulseProgress > 0 && isHighlighted && absW > 0.35 && (srcAct > 0.25 || pulseDirection === "backward")) {
+          const totalLayers = nn.weights.length;
+          const layerStart = l / totalLayers;
+          const layerEnd = (l + 1) / totalLayers;
+          const effectiveP = pulseDirection === "forward" ? pulseProgress : 1 - pulseProgress;
+
+          if (effectiveP >= layerStart && effectiveP <= layerEnd) {
+            const localT = (effectiveP - layerStart) / (layerEnd - layerStart);
+            const pt = evalBezier(
+              nFrom.x, nFrom.y,
+              nFrom.x + cpOffset, nFrom.y,
+              nTo.x - cpOffset, nTo.y,
+              nTo.x, nTo.y,
+              localT
+            );
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = pulseDirection === "forward" ? "#e0f2fe" : "#fbbf24";
+            ctx.fill();
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Neuronen (Knoten) zeichnen
+  for (const node of nodePositions) {
+    const act = nn.activations[node.layer] ? nn.activations[node.layer][node.index] : 0;
+    const isFocused = focusNode && focusNode.layer === node.layer && focusNode.index === node.index;
+
+    // Äußerer Schein bei hoher Aktivierung
+    if (act > 0.35 || isFocused) {
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, node.r + (isFocused ? 7 : 4), 0, Math.PI * 2);
+      ctx.fillStyle = isFocused
+        ? "rgba(245, 158, 11, 0.28)"
+        : `rgba(56, 189, 248, ${act * 0.24})`;
+      ctx.fill();
+    }
+
+    // Knoten-Kreis
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
+    const brightness = Math.round(25 + act * 175);
+    ctx.fillStyle = node.layer === 3 && act > 0.45
+      ? `rgb(22, ${Math.round(120 + act * 90)}, 85)`
+      : `rgb(${Math.round(20 + act * 36)}, ${Math.round(35 + act * 145)}, ${brightness + 45})`;
+    ctx.fill();
+
+    ctx.lineWidth = isFocused ? 2.8 : 1.8;
+    ctx.strokeStyle = isFocused ? "#fbbf24" : act > 0.5 ? "#7dd3fc" : "#475569";
+    ctx.stroke();
+
+    // Aktivierungswert in % im Knoten
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "700 10px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${Math.round(act * 100)}`, node.x, node.y);
+
+    // Beschriftung links & rechts neben dem Netz
+    if (node.layer === 0) {
+      ctx.textAlign = "right";
+      ctx.font = "600 11.5px system-ui, sans-serif";
+      ctx.fillStyle = act > 0.45 ? "#f1f5f9" : "#94a3b8";
+      ctx.fillText(node.label, node.x - node.r - 9, node.y);
+    } else if (node.layer === 3) {
+      ctx.textAlign = "left";
+      ctx.font = act > 0.45 ? "700 12px system-ui, sans-serif" : "600 11.5px system-ui, sans-serif";
+      ctx.fillStyle = act > 0.45 ? "#4ade80" : "#94a3b8";
+      ctx.fillText(node.label, node.x + node.r + 9, node.y);
+    }
+  }
+
+  ctx.restore();
+  requestAnimationFrame(drawNetwork);
+}
+
+function evalBezier(x0, y0, x1, y1, x2, y2, x3, y3, t) {
+  const mt = 1 - t;
+  const mt2 = mt * mt;
+  const t2 = t * t;
+  return {
+    x: mt2 * mt * x0 + 3 * mt2 * t * x1 + 3 * mt * t2 * x2 + t2 * t * x3,
+    y: mt2 * mt * y0 + 3 * mt2 * t * y1 + 3 * mt * t2 * y2 + t2 * t * y3
+  };
+}
+
+// Maus-Interaktion auf dem Canvas
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  let found = null;
+  for (const node of nodePositions) {
+    const dist = Math.hypot(mx - node.x, my - node.y);
+    if (dist <= node.r + 5) {
+      found = { layer: node.layer, index: node.index };
+      break;
+    }
+  }
+
+  canvas.style.cursor = found ? "pointer" : "default";
+  if (JSON.stringify(found) !== JSON.stringify(hoveredNode)) {
+    hoveredNode = found;
+    updateInspector();
+  }
+});
+
+canvas.addEventListener("mouseleave", () => {
+  hoveredNode = null;
+  updateInspector();
+});
+
+canvas.addEventListener("click", () => {
+  if (hoveredNode) {
+    if (selectedNode && selectedNode.layer === hoveredNode.layer && selectedNode.index === hoveredNode.index) {
+      selectedNode = null;
+    } else {
+      selectedNode = { ...hoveredNode };
+    }
+    updateInspector();
+  } else {
+    selectedNode = null;
+    updateInspector();
+  }
+});
+
+// Start-Initialisierung
+renderLeftPanel();
+renderOutputPanel();
+recomputeNetwork("forward");
+updateStatusPill();
+requestAnimationFrame(drawNetwork);
+</script>
+</body>
+</html>
